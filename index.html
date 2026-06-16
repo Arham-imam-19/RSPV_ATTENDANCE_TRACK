@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hackathon Organizer Dashboard</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- QR Code Generation (qrcode.js) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    
+    <!-- HTML5 QR Code Scanner -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            300: '#7dd3fc', // Very Light Blue
+                            400: '#38bdf8', // Neon Light Blue
+                            500: '#0ea5e9', // Core Blue
+                            600: '#0284c7', // Darker Blue
+                        },
+                        dark: {
+                            bg: '#000000',
+                            panel: '#050505',
+                            border: '#1e293b'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #000000;
+            color: #f8fafc;
+            /* Sleek centralized radial glow behind the main content */
+            background-image: radial-gradient(circle at 50% 5%, rgba(14, 165, 233, 0.15) 0%, #000000 40%);
+            background-attachment: fixed;
+        }
+        
+        /* Cyberpunk / Sleek Glassmorphism Panels */
+        .glass {
+            background: rgba(5, 5, 5, 0.8);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            /* Edges with light blue */
+            border: 1px solid rgba(56, 189, 248, 0.2);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), inset 0 0 15px rgba(56, 189, 248, 0.05);
+            transition: all 0.3s ease;
+        }
+        .glass:hover {
+            border-color: rgba(56, 189, 248, 0.5);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(56, 189, 248, 0.15), inset 0 0 20px rgba(56, 189, 248, 0.08);
+        }
+
+        /* Neon Glowing Buttons */
+        .neon-button {
+            background: transparent;
+            border: 1px solid rgba(56, 189, 248, 0.6);
+            color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.2);
+            transition: all 0.2s ease;
+        }
+        .neon-button:hover {
+            background: rgba(56, 189, 248, 0.1);
+            border-color: #38bdf8;
+            box-shadow: 0 0 20px rgba(56, 189, 248, 0.4);
+            text-shadow: 0 0 8px rgba(56, 189, 248, 0.5);
+        }
+
+        /* Input styling */
+        .neon-input {
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(56, 189, 248, 0.3);
+            color: #fff;
+            transition: all 0.3s ease;
+        }
+        .neon-input:focus {
+            outline: none;
+            border-color: #38bdf8;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.3);
+        }
+
+        /* Toast Animation */
+        .toast {
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(120%);
+            opacity: 0;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        /* Status Badges */
+        .status-present { 
+            background: rgba(34, 197, 94, 0.1); 
+            color: #4ade80; 
+            border: 1px solid rgba(34, 197, 94, 0.4);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+        }
+        .status-absent { 
+            background: rgba(239, 68, 68, 0.1); 
+            color: #f87171; 
+            border: 1px solid rgba(239, 68, 68, 0.4); 
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.2);
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(56, 189, 248, 0.3); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.6); }
+    </style>
+</head>
+<body class="min-h-screen p-4 md:p-8 antialiased">
+    
+    <div class="max-w-7xl mx-auto space-y-10">
+        <!-- Centralized Header -->
+        <header class="flex flex-col items-center justify-center text-center gap-5 pt-4 pb-2">
+            <div>
+                <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-300 via-brand-400 to-brand-600 drop-shadow-[0_0_15px_rgba(56,189,248,0.4)]">
+                    RSVP & Attendance
+                </h1>
+                <p class="text-brand-400/80 text-sm mt-3 uppercase tracking-[0.2em] font-semibold">Live Hackathon Dashboard</p>
+            </div>
+            
+            <button onclick="exportExcel()" class="neon-button mt-2 flex items-center gap-2 px-6 py-2.5 rounded-full font-semibold active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                </svg>
+                Export Database
+            </button>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            
+            <!-- Left Column: Controls (4 cols) -->
+            <div class="lg:col-span-4 space-y-8">
+                
+                <!-- Fast Check-in / Camera Scanner -->
+                <div class="glass rounded-2xl p-6 relative group">
+                    <div class="absolute inset-0 bg-gradient-to-br from-brand-400/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity rounded-2xl pointer-events-none"></div>
+                    <h2 class="text-xl font-semibold mb-5 flex items-center gap-3 text-white">
+                        <span class="w-2.5 h-2.5 rounded-full bg-brand-400 animate-pulse shadow-[0_0_10px_rgba(56,189,248,0.8)]"></span>
+                        Check-In Scanner
+                    </h2>
+                    
+                    <!-- Camera Scanner View -->
+                    <div id="reader" class="w-full mb-5 rounded-xl overflow-hidden hidden bg-black border border-brand-400/30 shadow-[0_0_15px_rgba(56,189,248,0.2)]"></div>
+                    
+                    <!-- Start Scanner Button -->
+                    <button id="startScannerBtn" class="neon-button w-full py-3 rounded-xl font-medium flex justify-center items-center gap-2 mb-5 active:scale-[0.98]">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                        </svg>
+                        Initialize Camera
+                    </button>
+                    
+                    <!-- Or Text -->
+                    <div class="flex items-center gap-4 mb-5">
+                        <div class="flex-1 h-px bg-brand-400/20"></div>
+                        <span class="text-xs text-brand-400/60 uppercase tracking-widest font-semibold">OR</span>
+                        <div class="flex-1 h-px bg-brand-400/20"></div>
+                    </div>
+
+                    <!-- Manual Input -->
+                    <p class="text-xs text-slate-400 mb-2">Manual entry (Type Roll No & Press Enter)</p>
+                    <div class="relative">
+                        <input type="text" id="checkInInput" placeholder="Enter Roll No..." autocomplete="off"
+                            class="neon-input w-full rounded-xl px-4 py-3 text-lg font-mono placeholder:text-slate-600 placeholder:font-sans">
+                    </div>
+                </div>
+
+                <!-- CSV Upload -->
+                <div class="glass rounded-2xl p-6">
+                    <h2 class="text-lg font-semibold mb-5 text-white">Upload Roster (CSV)</h2>
+                    <form id="uploadForm" class="space-y-5">
+                        <div class="relative border-2 border-dashed border-brand-400/30 hover:border-brand-400 hover:bg-brand-400/5 rounded-xl p-6 text-center transition-all cursor-pointer group" onclick="document.getElementById('csvFile').click()">
+                            <input type="file" id="csvFile" accept=".csv" class="hidden" onchange="updateFileName(this)">
+                            <div class="p-3 bg-brand-400/10 rounded-full w-max mx-auto mb-3 group-hover:scale-110 group-hover:bg-brand-400/20 transition-all shadow-[0_0_15px_rgba(56,189,248,0.1)]">
+                                <svg class="w-6 h-6 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            </div>
+                            <p class="text-sm font-medium text-slate-300 group-hover:text-brand-300 transition-colors" id="fileNameDisplay">Select CSV File</p>
+                            <p class="text-xs text-brand-400/50 mt-2">Format: Name, Roll Number</p>
+                        </div>
+                        <button type="submit" class="neon-button w-full py-2.5 rounded-xl font-medium active:scale-[0.98]">
+                            Process File
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Student RSVP / Registration -->
+                <div class="glass rounded-2xl p-6">
+                    <h2 class="text-lg font-semibold mb-5 text-white">Student RSVP</h2>
+                    <form id="walkInForm" class="space-y-5">
+                        <div>
+                            <label class="block text-[10px] font-semibold text-brand-400/80 mb-2 uppercase tracking-widest">Full Name</label>
+                            <input type="text" id="walkInName" required placeholder="John Doe"
+                                class="neon-input w-full rounded-lg px-4 py-2.5 placeholder:text-slate-600">
+                        </div>
+                        <div>
+                            <label class="block text-[10px] font-semibold text-brand-400/80 mb-2 uppercase tracking-widest">Roll Number</label>
+                            <input type="text" id="walkInRoll" required placeholder="e.g. 101"
+                                class="neon-input w-full rounded-lg px-4 py-2.5 font-mono placeholder:text-slate-600 placeholder:font-sans">
+                        </div>
+                        <button type="submit" class="neon-button w-full py-2.5 rounded-xl font-medium mt-2 active:scale-[0.98]">
+                            Submit Registration
+                        </button>
+                    </form>
+
+                    <!-- QR Code Display Area (Hidden initially) -->
+                    <div id="qrCodeContainer" class="hidden mt-6 flex flex-col items-center justify-center p-5 bg-black/60 rounded-xl border border-brand-400/40 shadow-[0_0_20px_rgba(56,189,248,0.15)]">
+                        <p class="text-brand-300 font-bold text-sm text-center mb-1 drop-shadow-md">Registration Confirmed</p>
+                        <p class="text-slate-400 text-xs text-center mb-4">Screenshot this pass for entry.</p>
+                        <div class="p-3 bg-white rounded-xl shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+                            <div id="qrcode"></div>
+                        </div>
+                        <p id="qrRollDisplay" class="mt-4 font-mono font-bold text-brand-400 tracking-widest text-lg"></p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Column: Live Roster (8 cols) -->
+            <div class="lg:col-span-8 h-full">
+                <div class="glass rounded-2xl h-full flex flex-col overflow-hidden max-h-[85vh]">
+                    <!-- Table Header Stats -->
+                    <div class="p-6 border-b border-brand-400/20 flex justify-between items-center bg-black/40">
+                        <h2 class="text-xl font-semibold text-white">Live Data Stream</h2>
+                        <div class="flex gap-8 text-sm font-medium">
+                            <div class="flex flex-col items-end">
+                                <span class="text-brand-400/60 text-[10px] uppercase tracking-widest">Total</span>
+                                <span id="statTotal" class="text-2xl text-white font-mono">0</span>
+                            </div>
+                            <div class="w-px bg-brand-400/20"></div>
+                            <div class="flex flex-col items-end">
+                                <span class="text-brand-400 text-[10px] uppercase tracking-widest drop-shadow-[0_0_5px_rgba(56,189,248,0.8)]">Present</span>
+                                <span id="statPresent" class="text-2xl text-brand-400 font-mono drop-shadow-[0_0_8px_rgba(56,189,248,0.5)]">0</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Table Body -->
+                    <div class="overflow-auto flex-1 relative">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="sticky top-0 bg-black/90 backdrop-blur-md z-10 border-b border-brand-400/20">
+                                <tr class="text-brand-400/70 text-[10px] uppercase tracking-widest">
+                                    <th class="px-6 py-5 font-semibold">Roll Number</th>
+                                    <th class="px-6 py-5 font-semibold">Identity</th>
+                                    <th class="px-6 py-5 font-semibold text-right">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rosterTableBody" class="divide-y divide-brand-400/10">
+                                <!-- Rows generated by JS -->
+                            </tbody>
+                        </table>
+                        
+                        <!-- Empty State -->
+                        <div id="emptyState" class="hidden absolute inset-0 flex flex-col items-center justify-center p-12 text-center">
+                            <div class="w-20 h-20 bg-brand-400/5 border border-brand-400/20 rounded-full flex items-center justify-center mb-5 shadow-[0_0_30px_rgba(56,189,248,0.05)]">
+                                <svg class="w-8 h-8 text-brand-400/50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-medium text-brand-300 mb-2 tracking-wide">Awaiting Data stream</h3>
+                            <p class="text-slate-500 max-w-sm text-sm">Upload a CSV or manually register subjects to initialize the roster matrix.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recovery Modal Overlay -->
+    <div id="recoveryModal" class="fixed inset-0 z-[100] hidden flex items-center justify-center">
+        <!-- Backdrop -->
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-md transition-opacity" onclick="closeModal()"></div>
+        
+        <!-- Cyberpunk Modal Content -->
+        <div class="relative bg-black border border-brand-400/50 shadow-[0_0_40px_rgba(56,189,248,0.2)] rounded-2xl p-8 w-full max-w-sm mx-4 transform transition-all duration-300 scale-95 opacity-0" id="recoveryModalContent">
+            
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-lg font-bold text-transparent bg-clip-text bg-gradient-to-r from-brand-300 to-brand-500 tracking-wide">Digital Entry Pass</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-brand-400 transition-colors p-1.5 rounded-lg hover:bg-brand-400/10">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            
+            <div class="flex flex-col items-center justify-center p-6 border border-brand-400/30 rounded-xl mb-8 bg-brand-400/5 shadow-inner">
+                <!-- White wrapper for QR code scannability -->
+                <div class="bg-white p-3 rounded-xl shadow-[0_0_15px_rgba(255,255,255,0.2)]">
+                    <div id="recovery-qrcode"></div>
+                </div>
+                <p class="mt-6 text-[10px] text-brand-400/80 font-bold uppercase tracking-[0.3em]">Identity Code</p>
+                <p id="recoveryRollDisplay" class="text-3xl font-mono font-bold text-white tracking-widest mt-2 drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]"></p>
+            </div>
+            
+            <button onclick="closeModal()" class="neon-button w-full py-3.5 rounded-xl font-bold tracking-widest uppercase text-sm active:scale-95">
+                Close
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-6 right-6 px-5 py-4 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.8)] toast text-white font-medium z-50 flex items-center gap-3 min-w-[280px] border">
+        <span id="toastIcon" class="shrink-0"></span>
+        <span id="toastMessage" class="text-sm tracking-wide"></span>
+    </div>
+
+    <script>
+        // CRITICAL ARCHITECTURE UPDATE: Dynamic API routing for Ngrok/Mobile compatibility.
+        // Falls back to localhost if opened directly via file path, otherwise uses relative routing!
+        const API_URL = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+        
+        let html5QrCode; // Global reference for scanner
+
+        document.addEventListener('DOMContentLoaded', () => {
+            fetchRoster(); // Initial fetch
+            
+            // Event listeners
+            document.getElementById('uploadForm').addEventListener('submit', handleUpload);
+            document.getElementById('walkInForm').addEventListener('submit', handleWalkIn);
+            
+            // Fast Check-In listener
+            const checkInInput = document.getElementById('checkInInput');
+            checkInInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if(this.value.trim()) {
+                        handleCheckIn(this.value.trim());
+                    }
+                }
+            });
+            
+            // Camera Scanner listener
+            document.getElementById('startScannerBtn').addEventListener('click', startScanner);
+        });
+
+        // --- Recovery Modal Logic ---
+        function showRecoveryQR(rollNumber) {
+            const modal = document.getElementById('recoveryModal');
+            const content = document.getElementById('recoveryModalContent');
+            const qrDiv = document.getElementById('recovery-qrcode');
+            const rollDisplay = document.getElementById('recoveryRollDisplay');
+            
+            // Unhide modal
+            modal.classList.remove('hidden');
+            
+            // Trigger open animation
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+            
+            // Generate New QR
+            qrDiv.innerHTML = ""; 
+            rollDisplay.textContent = rollNumber;
+            
+            new QRCode(qrDiv, {
+                text: String(rollNumber),
+                width: 180,
+                height: 180,
+                colorDark : "#000000",
+                colorLight : "#ffffff",
+                correctLevel : QRCode.CorrectLevel.H
+            });
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('recoveryModal');
+            const content = document.getElementById('recoveryModalContent');
+            
+            // Trigger close animation
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        // --- Camera Scanner Logic ---
+        function startScanner() {
+            const reader = document.getElementById('reader');
+            const startBtn = document.getElementById('startScannerBtn');
+            
+            reader.classList.remove('hidden');
+            startBtn.classList.add('hidden');
+
+            html5QrCode = new Html5Qrcode("reader");
+            
+            html5QrCode.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 }
+                },
+                (decodedText, decodedResult) => {
+                    html5QrCode.stop().then(() => {
+                        reader.classList.add('hidden');
+                        startBtn.classList.remove('hidden');
+                        handleCheckIn(decodedText);
+                    }).catch(err => {
+                        console.error("Error stopping scanner", err);
+                    });
+                },
+                (errorMessage) => {}
+            ).catch(err => {
+                showToast("Camera access denied or unavailable", "error");
+                reader.classList.add('hidden');
+                startBtn.classList.remove('hidden');
+            });
+        }
+
+        // --- UI & Toast Management ---
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+            
+            msgEl.textContent = message;
+            
+            if(type === 'success') {
+                toast.style.backgroundColor = 'rgba(5, 5, 5, 0.95)'; 
+                toast.style.borderColor = 'rgba(56, 189, 248, 0.5)'; // Light blue border
+                iconEl.innerHTML = '<svg class="w-5 h-5 text-brand-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            } else {
+                toast.style.backgroundColor = 'rgba(5, 5, 5, 0.95)'; 
+                toast.style.borderColor = 'rgba(239, 68, 68, 0.5)'; // Red border
+                iconEl.innerHTML = '<svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            }
+
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        function updateFileName(input) {
+            const display = document.getElementById('fileNameDisplay');
+            if(input.files.length > 0) {
+                display.textContent = input.files[0].name;
+                display.classList.replace('text-slate-300', 'text-brand-300');
+            } else {
+                display.textContent = 'Select CSV File';
+                display.classList.replace('text-brand-300', 'text-slate-300');
+            }
+        }
+
+        // --- API Calls ---
+        async function fetchRoster() {
+            try {
+                const response = await fetch(`${API_URL}/roster`);
+                if(!response.ok) throw new Error('API Error');
+                const data = await response.json();
+                renderRoster(data);
+            } catch (err) {
+                console.warn("Could not fetch roster.");
+            }
+        }
+
+        async function handleUpload(e) {
+            e.preventDefault();
+            const fileInput = document.getElementById('csvFile');
+            if(fileInput.files.length === 0) {
+                showToast('Please select a file first', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+
+            try {
+                const response = await fetch(`${API_URL}/upload-csv`, {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                if(response.ok) {
+                    showToast(data.message, 'success');
+                    fileInput.value = '';
+                    updateFileName(fileInput);
+                    fetchRoster();
+                } else {
+                    showToast(data.detail || 'Upload failed', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error', 'error');
+            }
+        }
+
+        async function handleWalkIn(e) {
+            e.preventDefault();
+            const name = document.getElementById('walkInName').value;
+            const rollNumber = document.getElementById('walkInRoll').value;
+
+            try {
+                const response = await fetch(`${API_URL}/add-walk-in`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: name, roll_number: rollNumber })
+                });
+                
+                const data = await response.json();
+                if(response.ok) {
+                    showToast('Registration Accepted', 'success');
+                    e.target.reset();
+                    fetchRoster();
+                    
+                    const qrContainer = document.getElementById('qrCodeContainer');
+                    const qrCodeDiv = document.getElementById('qrcode');
+                    const qrRollDisplay = document.getElementById('qrRollDisplay');
+                    
+                    qrContainer.classList.remove('hidden');
+                    qrCodeDiv.innerHTML = ""; 
+                    qrRollDisplay.textContent = rollNumber; 
+                    
+                    new QRCode(qrCodeDiv, {
+                        text: rollNumber,
+                        width: 150,
+                        height: 150,
+                        colorDark : "#000000",
+                        colorLight : "#ffffff",
+                        correctLevel : QRCode.CorrectLevel.H
+                    });
+
+                } else {
+                    showToast(data.detail || 'Failed to submit', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error', 'error');
+            }
+        }
+
+        async function handleCheckIn(rollNumber) {
+            const inputEl = document.getElementById('checkInInput');
+            inputEl.disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/check-in`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roll_number: rollNumber })
+                });
+                
+                const data = await response.json();
+                if(response.ok) {
+                    showToast(`Identity Confirmed: ${data.student.Name}`, 'success');
+                    fetchRoster();
+                } else {
+                    showToast(data.detail || 'Record not found', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error', 'error');
+            } finally {
+                inputEl.value = '';
+                inputEl.disabled = false;
+            }
+        }
+
+        function exportExcel() {
+            window.location.href = `${API_URL}/export-excel`;
+        }
+
+        // --- Render Data to Table ---
+        function renderRoster(rosterArray) {
+            const tbody = document.getElementById('rosterTableBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            document.getElementById('statTotal').textContent = rosterArray.length;
+            const presentCount = rosterArray.filter(s => s.Status === 'Present').length;
+            document.getElementById('statPresent').textContent = presentCount;
+
+            if(rosterArray.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            
+            tbody.innerHTML = [...rosterArray].reverse().map(student => {
+                const isPresent = student.Status === 'Present';
+                const statusClass = isPresent ? 'status-present' : 'status-absent';
+                
+                return `
+                    <tr class="hover:bg-brand-400/5 transition-colors group border-b border-brand-400/10 last:border-0 cursor-pointer" onclick="showRecoveryQR('${student['Roll Number']}')">
+                        <td class="px-6 py-5 whitespace-nowrap font-mono text-sm text-brand-400/70 group-hover:text-brand-400 transition-colors">
+                            ${student['Roll Number']}
+                        </td>
+                        <td class="px-6 py-5 whitespace-nowrap font-medium text-slate-200 group-hover:text-white transition-colors tracking-wide">
+                            ${student.Name}
+                        </td>
+                        <td class="px-6 py-5 whitespace-nowrap text-right flex items-center justify-end gap-3">
+                            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold ${statusClass} uppercase tracking-wider">
+                                ${isPresent ? '<span class="w-1.5 h-1.5 rounded-full bg-green-400 shadow-[0_0_5px_#4ade80]"></span>' : '<span class="w-1.5 h-1.5 rounded-full bg-red-400 shadow-[0_0_5px_#f87171]"></span>'}
+                                ${student.Status}
+                            </span>
+                            <button class="p-1.5 text-brand-400/50 hover:text-brand-400 hover:bg-brand-400/10 rounded-lg transition-all opacity-0 group-hover:opacity-100" title="View Digital Pass" onclick="event.stopPropagation(); showRecoveryQR('${student['Roll Number']}')">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 12h4m12 0h.01M5 8h2a1 1 0 001-1V5a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1zm14 0h2a1 1 0 001-1V5a1 1 0 00-1-1h-2a1 1 0 00-1 1v2a1 1 0 001 1zM5 20h2a1 1 0 001-1v-2a1 1 0 00-1-1H5a1 1 0 00-1 1v2a1 1 0 001 1z"></path>
+                                </svg>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>

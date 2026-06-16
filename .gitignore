@@ -1,0 +1,43 @@
+# ==========================================
+# Python & FastAPI Core
+# ==========================================
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# ==========================================
+# Virtual Environments (CRITICAL)
+# ==========================================
+# This prevents uploading the massive environment folder
+attendance_env/
+venv/
+env/
+.env
+
+# ==========================================
+# Project-Specific Data & Tools
+# ==========================================
+# Prevents uploading live attendee data and local executables
+*.xlsx
+*.csv
+ngrok.exe
+ngrok
+
+# ==========================================
+# IDEs & Editor Configurations
+# ==========================================
+# Keeps your VS Code settings private
+.vscode/
+.idea/
+*.swp
+
+# ==========================================
+# OS Generated Files (Windows & Mac)
+# ==========================================
+# Prevents system junk files from cluttering the repo
+Thumbs.db
+ehthumbs.db
+.DS_Store
+.AppleDouble
+.LSOverride
