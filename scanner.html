@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Mobile Scanner</title>
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- HTML5 QR Code Scanner -->
+    <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+
+    <style>
+        body {
+            background-color: #000000;
+            color: #ffffff;
+            font-family: 'Inter', sans-serif;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+            /* Sleek radial glow behind the main content */
+            background-image: radial-gradient(circle at 50% 50%, rgba(14, 165, 233, 0.1) 0%, #000000 60%);
+        }
+
+        /* Toast Animation */
+        .toast {
+            transition: opacity 0.3s ease, transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: translateY(-20px);
+            opacity: 0;
+            pointer-events: none;
+        }
+        .toast.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        #reader {
+            width: 100%;
+            max-width: 400px;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(56, 189, 248, 0.15);
+            border: 2px solid rgba(56, 189, 248, 0.3);
+            background: #050505;
+        }
+
+        .neon-button {
+            background: rgba(56, 189, 248, 0.05);
+            border: 2px solid rgba(56, 189, 248, 0.6);
+            color: #38bdf8;
+            box-shadow: 0 0 15px rgba(56, 189, 248, 0.2);
+            transition: all 0.2s ease;
+        }
+        .neon-button:active {
+            transform: scale(0.95);
+            background: rgba(56, 189, 248, 0.15);
+            box-shadow: 0 0 25px rgba(56, 189, 248, 0.5);
+            border-color: #38bdf8;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Toast Notification -->
+    <div id="toast" class="fixed top-6 left-1/2 -translate-x-1/2 px-5 py-4 rounded-xl shadow-[0_0_30px_rgba(0,0,0,0.8)] toast text-white font-medium z-50 flex items-center gap-3 w-[90%] max-w-sm border bg-black/95 backdrop-blur-md">
+        <span id="toastIcon" class="shrink-0"></span>
+        <span id="toastMessage" class="text-sm tracking-wide"></span>
+    </div>
+
+    <div class="w-full px-6 flex flex-col items-center gap-8">
+        <div class="text-center">
+            <h1 class="text-2xl font-bold tracking-widest text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-500 mb-2 drop-shadow-[0_0_10px_rgba(56,189,248,0.3)]">ACCESS TERMINAL</h1>
+            <p class="text-brand-400/50 text-[10px] uppercase tracking-[0.3em] font-semibold text-slate-500">Authorized Personnel Only</p>
+        </div>
+
+        <div id="reader" class="hidden"></div>
+        
+        <button id="startScannerBtn" class="neon-button w-full max-w-[280px] py-4 rounded-2xl font-bold tracking-widest uppercase flex justify-center items-center gap-3 text-sm">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
+            </svg>
+            Initialize Camera
+        </button>
+    </div>
+
+    <script>
+        // API URL (Relative for Ngrok routing, fallback for testing)
+        const API_URL = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
+        
+        let html5QrCode; 
+        
+        document.getElementById('startScannerBtn').addEventListener('click', startScanner);
+
+        function showToast(message, type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toastMessage');
+            const iconEl = document.getElementById('toastIcon');
+            
+            msgEl.textContent = message;
+            
+            if(type === 'success') {
+                toast.style.borderColor = 'rgba(74, 222, 128, 0.4)'; // Green border
+                iconEl.innerHTML = '<svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            } else {
+                toast.style.borderColor = 'rgba(239, 68, 68, 0.4)'; // Red border
+                iconEl.innerHTML = '<svg class="w-6 h-6 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+            }
+
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3500);
+        }
+
+        async function handleCheckIn(scannedData) {
+            try {
+                const response = await fetch(`${API_URL}/check-in`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ roll_number: scannedData })
+                });
+                
+                const data = await response.json();
+                if(response.ok) {
+                    showToast(`Success: Marked Present! (${data.student.Name})`, 'success');
+                } else {
+                    showToast(data.detail || 'Access Denied', 'error');
+                }
+            } catch (err) {
+                showToast('Connection error', 'error');
+            }
+        }
+
+        function startScanner() {
+            const reader = document.getElementById('reader');
+            const startBtn = document.getElementById('startScannerBtn');
+            
+            reader.classList.remove('hidden');
+            startBtn.classList.add('hidden');
+
+            html5QrCode = new Html5Qrcode("reader");
+            
+            html5QrCode.start(
+                { facingMode: "environment" },
+                {
+                    fps: 10,
+                    qrbox: { width: 250, height: 250 }
+                },
+                (decodedText, decodedResult) => {
+                    // Stop scanner immediately after success
+                    html5QrCode.stop().then(() => {
+                        reader.classList.add('hidden');
+                        startBtn.classList.remove('hidden');
+                        handleCheckIn(decodedText);
+                    }).catch(err => {
+                        console.error("Error stopping scanner", err);
+                    });
+                },
+                (errorMessage) => {
+                    // ignore continuous parse errors
+                }
+            ).catch(err => {
+                showToast("Camera access denied or unavailable", "error");
+                reader.classList.add('hidden');
+                startBtn.classList.remove('hidden');
+            });
+        }
+    </script>
+</body>
+</html>

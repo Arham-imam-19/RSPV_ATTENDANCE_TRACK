@@ -130,7 +130,7 @@
         <!-- Centralized Header -->
         <header class="flex flex-col items-center justify-center text-center gap-5 pt-4 pb-2">
             <div>
-                <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-brand-300 via-brand-400 to-brand-600 drop-shadow-[0_0_15px_rgba(56,189,248,0.4)]">
+                <h1 class="text-4xl md:text-5xl font-extrabold text-black drop-shadow-[0_0_20px_rgba(255,255,255,0.7)]" style="text-shadow: -1px -1px 0 rgba(255,255,255,0.8), 1px -1px 0 rgba(255,255,255,0.8), -1px 1px 0 rgba(255,255,255,0.8), 1px 1px 0 rgba(255,255,255,0.8);">
                     RSVP & Attendance
                 </h1>
                 <p class="text-brand-400/80 text-sm mt-3 uppercase tracking-[0.2em] font-semibold">Live Hackathon Dashboard</p>
@@ -325,9 +325,13 @@
         const API_URL = window.location.protocol === 'file:' ? 'http://127.0.0.1:8000' : '';
         
         let html5QrCode; // Global reference for scanner
+        let qrInterval;  // Global reference for rotating QR code
 
         document.addEventListener('DOMContentLoaded', () => {
             fetchRoster(); // Initial fetch
+            
+            // Auto-refresh the roster every 3 seconds to instantly display mobile scans
+            setInterval(fetchRoster, 3000);
             
             // Event listeners
             document.getElementById('uploadForm').addEventListener('submit', handleUpload);
@@ -348,11 +352,35 @@
             document.getElementById('startScannerBtn').addEventListener('click', startScanner);
         });
 
+        // --- Dynamic QR Logic ---
+        function renderDynamicQR(containerId, rollNumber, size) {
+            const qrDiv = document.getElementById(containerId);
+            
+            if(qrInterval) clearInterval(qrInterval);
+            
+            function generate() {
+                qrDiv.innerHTML = "";
+                const timestamp = Date.now() / 1000;
+                const payload = `${rollNumber}|${timestamp}`;
+                
+                new QRCode(qrDiv, {
+                    text: payload,
+                    width: size,
+                    height: size,
+                    colorDark : "#000000",
+                    colorLight : "#ffffff",
+                    correctLevel : QRCode.CorrectLevel.H
+                });
+            }
+            
+            generate();
+            qrInterval = setInterval(generate, 7000); // rotate every 7 seconds
+        }
+
         // --- Recovery Modal Logic ---
         function showRecoveryQR(rollNumber) {
             const modal = document.getElementById('recoveryModal');
             const content = document.getElementById('recoveryModalContent');
-            const qrDiv = document.getElementById('recovery-qrcode');
             const rollDisplay = document.getElementById('recoveryRollDisplay');
             
             // Unhide modal
@@ -364,21 +392,13 @@
                 content.classList.add('scale-100', 'opacity-100');
             }, 10);
             
-            // Generate New QR
-            qrDiv.innerHTML = ""; 
             rollDisplay.textContent = rollNumber;
-            
-            new QRCode(qrDiv, {
-                text: String(rollNumber),
-                width: 180,
-                height: 180,
-                colorDark : "#000000",
-                colorLight : "#ffffff",
-                correctLevel : QRCode.CorrectLevel.H
-            });
+            renderDynamicQR('recovery-qrcode', rollNumber, 180);
         }
 
         function closeModal() {
+            if(qrInterval) clearInterval(qrInterval);
+            
             const modal = document.getElementById('recoveryModal');
             const content = document.getElementById('recoveryModalContent');
             
@@ -519,21 +539,12 @@
                     fetchRoster();
                     
                     const qrContainer = document.getElementById('qrCodeContainer');
-                    const qrCodeDiv = document.getElementById('qrcode');
                     const qrRollDisplay = document.getElementById('qrRollDisplay');
                     
                     qrContainer.classList.remove('hidden');
-                    qrCodeDiv.innerHTML = ""; 
                     qrRollDisplay.textContent = rollNumber; 
                     
-                    new QRCode(qrCodeDiv, {
-                        text: rollNumber,
-                        width: 150,
-                        height: 150,
-                        colorDark : "#000000",
-                        colorLight : "#ffffff",
-                        correctLevel : QRCode.CorrectLevel.H
-                    });
+                    renderDynamicQR('qrcode', rollNumber, 150);
 
                 } else {
                     showToast(data.detail || 'Failed to submit', 'error');

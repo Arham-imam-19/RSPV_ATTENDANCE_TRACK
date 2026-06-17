@@ -2,6 +2,7 @@ import csv
 import io
 import os
 import tempfile
+import time
 from typing import List, Dict
 
 from fastapi import FastAPI, UploadFile, File, HTTPException, status
@@ -120,24 +121,35 @@ async def add_walk_in(student: WalkInStudent):
 
 @app.post("/check-in", status_code=status.HTTP_200_OK)
 async def check_in(request: CheckInRequest):
-    """
-    Accepts a Roll Number, does an O(1) lookup in the Hash Map, and marks them as Present.
-    """
-    roll_number = request.roll_number
+    raw_data = request.roll_number
+    roll_number = raw_data
     
+    # Check for dynamic rotating QR code format
+    if "|" in raw_data:
+        parts = raw_data.split("|")
+        if len(parts) == 2:
+            roll_number = parts[0]
+            try:
+                qr_timestamp = float(parts[1])
+                current_time = time.time()
+                # Use a 10 second buffer to account for scanning/network latency
+                if current_time - qr_timestamp > 10:
+                    raise HTTPException(status_code=400, detail="QR Code expired. Please refresh your ticket.")
+                if qr_timestamp - current_time > 5: # basic check for future time drift
+                    raise HTTPException(status_code=400, detail="Invalid QR Code time.")
+            except ValueError:
+                raise HTTPException(status_code=400, detail="Invalid QR Code format.")
+
     # O(1) Lookup
     if roll_number not in roster_map:
         raise HTTPException(status_code=404, detail="Student not found in roster.")
-        
-    student_record = roster_map[roll_number]
     
-    if student_record["Status"] == "Present":
-        return {"message": f"Student {student_record['Name']} is already checked in."}
+    student = roster_map[roll_number]
+    if student["Status"] == "Present":
+        return {"message": "Already checked in", "student": student}
         
-    # Mark as Present (this updates the dict referenced in both map and list)
-    student_record["Status"] = "Present"
-    
-    return {"message": "Check-in successful.", "student": student_record}
+    student["Status"] = "Present"
+    return {"message": "Check-in successful", "student": student}
 
 
 @app.get("/export-excel")
@@ -179,8 +191,7 @@ async def get_roster():
 
 @app.get("/", response_class=HTMLResponse)
 async def root():
-    """Serves the frontend dashboard."""
-    # Construct the path safely regardless of where uvicorn is launched from
-    file_path = os.path.join(os.path.dirname(__file__), "index.html")
+    """Serves the isolated mobile scanner UI directly on the Ngrok root URL."""
+    file_path = os.path.join(os.path.dirname(__file__), "scanner.html")
     with open(file_path, "r", encoding="utf-8") as file:
         return file.read()
